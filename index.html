@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sabarimala Darshan Planner</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#17332c;background:#edf2eb;color-scheme:light}
+*{box-sizing:border-box}body{margin:0}main{max-width:52rem;margin:auto;padding:clamp(1rem,5vw,3rem)}
+header,section{border-radius:1.3rem;padding:clamp(1.25rem,5vw,2.25rem)}
+header{background:#113c32;color:#fff4dc}h1,h2,p{margin:0 0 .7rem}h1{font:500 clamp(2rem,6vw,3.4rem)/1.1 Georgia,serif}
+section{background:#fff;margin-top:1rem;border:1px solid #cfddd2}label{display:grid;gap:.3rem;font-weight:600}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;margin:1rem 0}
+input,select,button,a.action{font:inherit;border-radius:.55rem;padding:.6rem .8rem}
+input,select{border:1px solid #758b80;width:100%;background:white;color:inherit;min-height:2.8rem}
+button,a.action{cursor:pointer;border:1px solid #164e3e;background:#164e3e;color:white;font-weight:650;text-decoration:none;display:inline-block}
+button.secondary{background:white;color:#164e3e}.actions{display:flex;flex-wrap:wrap;gap:.6rem}
+#status{margin:.7rem 0 0}#status:empty{display:none}p:last-child{margin-bottom:0}
+:focus-visible{outline:3px solid #a65f00;outline-offset:3px}
+</style>
+<main>
+<header><h1>Sabarimala Darshan Planner</h1><p>Save your preferred dates and group size before checking Virtual Queue slots on Sabarimala Online.</p></header>
+<section aria-labelledby="preferences">
+<h2 id="preferences">Your preferences</h2>
+<p>Saved in this browser. Dates and time preferences use India Standard Time.</p>
+<form id="plan">
+<div class="fields">
+<label>Earliest date<input id="start" type="date" required></label>
+<label>Latest date (optional)<input id="end" type="date"></label>
+<label>Preferred time<select id="period"><option>Any time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label>
+<label>Number of pilgrims<input id="pilgrims" type="number" min="1" step="1" value="1" required></label>
+</div>
+<div class="actions"><button>Save preferences</button><button class="secondary" type="button" id="clear">Clear preferences</button></div>
+<p id="status" role="status"></p>
+</form>
+</section>
+<section aria-labelledby="slots">
+<h2 id="slots">Virtual Queue availability</h2>
+<p>Check live slots on the official portal. Sign in there, enter your dates and pilgrim details, and confirm an available slot.</p>
+<a class="action" href="https://sabarimalaonline.org/#/darshan" target="_blank" rel="noopener noreferrer">Check slots on Sabarimala Online</a>
+</section>
+</main>
+<script>
+const key = "sabarimala-darshan-preferences";
+const form = document.querySelector("#plan");
+const status = document.querySelector("#status");
+const fields = [...form.querySelectorAll("input, select")];
+const start = document.querySelector("#start");
+const end = document.querySelector("#end");
+
+function updateDateRange() {
+  end.min = start.value;
+  const invalid = end.value && start.value && end.value < start.value;
+  end.setCustomValidity(invalid ? "Choose a date on or after the earliest date." : "");
+}
+
+try {
+  const saved = JSON.parse(localStorage.getItem(key));
+  if (saved && typeof saved === "object") {
+    for (const field of fields) {
+      if (typeof saved[field.id] === "string") field.value = saved[field.id];
+    }
+    status.textContent = "Saved preferences loaded.";
+  }
+} catch {
+  status.textContent = "Saved preferences could not be loaded.";
+}
+updateDateRange();
+
+form.addEventListener("input", () => {
+  updateDateRange();
+  status.textContent = "";
+});
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  updateDateRange();
+  if (!form.reportValidity()) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(Object.fromEntries(fields.map(field => [field.id, field.value]))));
+    status.textContent = "Preferences saved on this browser.";
+  } catch {
+    status.textContent = "This browser could not save your preferences.";
+  }
+});
+
+document.querySelector("#clear").addEventListener("click", () => {
+  try {
+    localStorage.removeItem(key);
+    form.reset();
+    updateDateRange();
+    status.textContent = "Preferences cleared.";
+  } catch {
+    status.textContent = "This browser could not clear saved preferences.";
+  }
+});
+</script>
+</html>
